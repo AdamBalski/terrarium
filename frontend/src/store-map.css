@@ -84,13 +84,15 @@
 .map-rack:active { cursor: grabbing; }
 .map-rack-title {
   max-width: 100%;
+  min-width: 0;
   overflow: hidden;
+  overflow-wrap: anywhere;
   color: #4f634d;
   font-size: clamp(7px, 0.8vw, 10px);
   font-weight: 600;
+  line-height: 1.15;
   text-align: center;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  white-space: normal;
 }
 .resize-handle { position: absolute; z-index: 3; display: block; background: #718d70; border: 1px solid #fff; border-radius: 4px; touch-action: none; }
 .handle-e, .handle-w { top: 0; bottom: 0; width: 10px; }
