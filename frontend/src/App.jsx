@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
-const apiUrl = path => new URL(`../api/${path.replace(/^\/+/, "")}`, import.meta.url).toString();
+const apiUrl = path => new URL(`api/${path.replace(/^\/+/, "")}`, document.baseURI).toString();
 const emptyState = { household: { name: "Our home", members: [] }, ingredients: [], recipes: [], folders: [], shoppingItems: [], trips: [], stores: [], events: [], plans: [] };
 const menu = [["shopping", "Shopping list", "☷"], ["meal-plan", "Meal plan", "▦"], ["recipes", "Recipes", "▤"], ["ingredients", "Ingredients", "◇"], ["trips", "Shopping trips", "↗"], ["stores", "Stores", "⌖"], ["history", "History", "◷"]];
 const uid = () => crypto.randomUUID();
