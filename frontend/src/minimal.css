@@ -1,0 +1,337 @@
+:root {
+  --ink: #222;
+  --muted: #666;
+  --line: #d9d9d9;
+  --green: #222;
+  --green-dark: #000;
+  --mint: #f3f3f3;
+  --paper: #fff;
+  --serif: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #222;
+  background: #fff;
+  font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+body { background: #fff; color: #222; }
+h1,h2,h3,h4 { font-family: inherit !important; font-weight: 600 !important; letter-spacing: normal !important; }
+.sidebar {
+  position: relative;
+  inset: auto;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px max(20px, calc((100vw - 1280px) / 2));
+  flex-direction: row;
+  align-items: center;
+  gap: 16px;
+  border: 0;
+  border-bottom: 1px solid #222;
+  background: #fff;
+}
+.brand { flex: 0 0 auto; padding: 0; font-size: 17px; letter-spacing: 0; }
+.brand-icon { width: 28px; height: 28px; border-radius: 0; background: #222; font-family: inherit; font-size: 15px; font-weight: 600; }
+.brand small { display: none; }
+.household-switch { flex: 0 0 auto; gap: 7px; margin: 0; padding: 5px 8px; border: 0; border-left: 1px solid #ddd; border-radius: 0; }
+.house-icon { width: auto; height: auto; background: transparent; font-size: 14px; }
+.household-switch b { font-size: 11px; }
+.household-switch small,.chevron,.nav-caption,.sidebar-bottom p,.member-avatars { display: none; }
+.sidebar nav { display: flex; flex: 1 1 auto; justify-content: center; gap: 2px; }
+.nav-item { gap: 6px; padding: 7px 9px; border-radius: 0; color: #444; font-size: 11px; }
+.nav-item:hover { background: #f3f3f3; }
+.nav-item.active { color: #fff; background: #222; }
+.nav-icon { display: none; }
+.nav-count { margin-left: 2px; padding: 0 5px; background: #eee; color: #222; }
+.nav-item.active .nav-count { background: #555; color: white; }
+.sidebar-bottom { display: block; flex: 0 0 auto; margin: 0; padding: 0; }
+.sidebar-bottom .text-button { color: #444; font-size: 10px; text-decoration: underline; }
+.main-area { margin: 0; min-height: calc(100vh - 61px); }
+.topbar { max-width: 1280px; height: 48px; margin: 0 auto; padding: 0 24px; background: #fff; }
+.breadcrumb { color: #666; }
+.profile-avatar { width: 26px; height: 26px; border: 1px solid #222; border-radius: 50%; color: #222; background: #fff; }
+.page-wrap { max-width: 1280px; padding: 24px; }
+.page-title { align-items: center; margin-bottom: 22px; gap: 14px; }
+.page-title h1 { margin: 2px 0 5px; color: #222; font-size: 30px; line-height: 1.2; }
+.page-title h1 em { color: #555; font-style: normal; }
+.page-title .eyebrow { margin: 0 0 4px; color: #777; font-size: 9px; }
+.subtitle { color: #666; font-size: 12px; }
+.btn-primary,.btn-outline,.map-tools button,.caption-rotation button {
+  border: 1px solid #222;
+  border-radius: 0;
+  padding: 8px 11px;
+  color: #222;
+  background: #fff;
+  font-size: 11px;
+  font-weight: 500;
+}
+.btn-primary { color: #fff; background: #222; }
+.btn-primary:hover { color: #fff; background: #444; }
+.btn-outline:hover,.map-tools button:hover,.caption-rotation button:hover { background: #f0f0f0; }
+.panel,.recipe-card,.empty-state { border: 1px solid #d9d9d9; border-radius: 0; box-shadow: none; background: #fff; }
+.today-panel,.list-panel { padding: 18px; }
+.panel-head h2,.trip-copy h2,.teaser-content h2,.folder-head h3,.store-heading h2,.empty-state h2,.trip-detail-head h2 { font-family: inherit; font-weight: 600; }
+.meal-row { gap: 10px; padding: 10px 0; }
+.meal-day { display: grid; min-width: 42px; color: #222; }
+.meal-day b { font-size: 10px; }
+.meal-day small { font-size: 9px; color: #777; }
+.meal-illustration,.folder-dot,.trip-mark,.store-mark,.ingredient-symbol { border-radius: 0; color: #333; background: #f2f2f2; }
+.trip-strip { background: #fff; }
+.trip-strip .btn-outline { background: #fff; }
+.recipe-teaser { border-radius: 0; }
+.teaser-image { color: #222; background: #f2f2f2; }
+.teaser-image:after { background: #e6e6e6; }
+.teaser-image b,.teaser-image i { color: #555; }
+.recipe-cover,.cover-1,.cover-2 { border-radius: 0; color: #444; background: #f2f2f2; }
+.recipe-cover div,.cover-1 div,.cover-2 div { color: #333; }
+.recipe-cover i,.cover-1 i,.cover-2 i { color: #aaa; }
+.recipe-card-body h2 { font-family: inherit; font-size: 16px; font-weight: 600; }
+.folder-panel,.ingredients-panel,.history-panel,.store-panel,.trip-detail { padding: 16px; }
+.folder-panel { padding-top: 0; padding-bottom: 0; }
+.ingredient-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.ingredient-actions .history-link { margin-left: 0; }
+.ingredient-empty { padding: 32px 12px; border-top: 1px solid #ddd; text-align: center; }
+.ingredient-empty p { margin: 0 0 12px; color: #666; font-size: 12px; }
+.ingredient-empty p b { color: #222; font-weight: 600; }
+.folder-head { padding: 12px 0; }
+.folder-auto-clean { display: flex; align-items: center; gap: 6px; margin-left: auto; color: #666; font-size: 9px; white-space: nowrap; }
+.folder-auto-clean input { width: 14px; height: 14px; margin: 0; accent-color: #222; }
+.folder-order { display: flex; gap: 2px; }
+.folder-order button { width: 23px; height: 23px; padding: 0; border: 1px solid #ddd; color: #333; background: #fff; font-size: 12px; line-height: 1; }
+.folder-order button:disabled { color: #bbb; background: #f7f7f7; }
+.shopping-list-filters { display: flex; flex-wrap: wrap; gap: 12px; margin: -8px 0 16px; }
+.shopping-list-filters label { display: grid; gap: 4px; color: #666; font-size: 9px; }
+.shopping-list-filters select { min-width: 210px; padding: 7px 9px; border: 1px solid #ccc; border-radius: 0; color: #333; background: #fff; font-size: 10px; }
+.empty-folder-note { margin: 0; padding: 12px 0; border-top: 1px solid #eee; color: #777; font-size: 10px; }
+.shopping-row { min-height: 46px; }
+.trip-builder { border-radius: 0; background: #f7f7f7; }
+.trip-builder h2,.empty-state h2,.modal-head h2 { font-family: inherit; font-weight: 600; }
+.check,.fake-check { border-radius: 0; }
+.shopping-column-head,.shopping-row { display: grid; grid-template-columns: minmax(140px,1fr) 145px minmax(100px,150px) 64px 44px 20px; align-items: center; gap: 10px; }
+.shopping-column-head { padding: 8px 0; border-bottom: 1px solid #ddd; color: #666; font-size: 8px; letter-spacing: .7px; }
+.shopping-row { min-height: 50px; }
+.shopping-column-head span:nth-child(4) { text-align: center; }
+.shopping-row .shop-item-name { min-width: 0; }
+.shopping-row .amount-edit { width: max-content; max-width: 100%; }
+.shopping-item-source { color: #777; font-size: 8px; letter-spacing: .5px; }
+.shopping-item-note { display: block; width: min(100%,520px); margin-top: 3px; padding: 3px 1px; border: 0; border-bottom: 1px solid #e2e4df; border-radius: 0; background: transparent; color: #444; font: inherit; font-size: 10px; line-height: 1.4; }
+.shopping-item-note:focus { border-bottom-color: #789078; outline: none; }
+.shopping-item-note::placeholder { color: #999f96; }
+.parent-top-level { border-bottom: 1px solid #ccc !important; background: #f7f7f7 !important; }
+.shopping-edit-button { justify-self: center; font-size: 10px; }
+.shopping-row-editor { display: grid; grid-template-columns: minmax(150px,1fr) minmax(160px,1fr) auto auto; align-items: end; gap: 10px; padding: 12px; border-bottom: 1px solid #ddd; background: #f8f8f8; }
+.shopping-row-editor label,.trip-note-editor label { display: grid; gap: 4px; color: #555; font-size: 10px; }
+.shopping-row-editor select,.shopping-row-editor textarea,.trip-note-editor textarea { width: 100%; min-width: 0; padding: 7px 8px; border: 1px solid #ccc; border-radius: 0; background: #fff; color: #222; font: inherit; font-size: 11px; }
+.shopping-row-editor textarea,.trip-note-editor textarea { resize: vertical; line-height: 1.4; }
+.shopping-row-editor .btn-primary { padding: 7px 10px; }
+.shopping-row-editor>.text-button { padding: 7px 2px; }
+.shopping-trip-name { overflow: hidden; color: #555; font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.shopping-bought { justify-self: center; }
+.trip-detail-tools { display: flex; align-items: center; gap: 12px; }
+.trip-line-wrapper { display: flex; flex-wrap: wrap; align-items: center; gap: 7px 10px; border-bottom: 1px solid #eee; }
+.trip-line-main { display: flex; align-items: center; gap: 12px; width: 100%; }
+.trip-line-wrapper .trip-line { flex: 1; min-width: 0; border-bottom: 0; }
+.trip-line-actions { display: flex; align-items: center; gap: 10px; }
+.trip-line-actions .text-button { color: #555; font-size: 10px; }
+.trip-note-editor { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: 10px; width: 100%; padding: 0 0 10px 35px; }
+.trip-note-editor .btn-primary { padding: 7px 10px; }
+.remove-from-trip { padding: 6px 0; border: 0; color: #666; background: transparent; font-size: 9px; text-decoration: underline; }
+.trip-item-picker { max-height: 280px; overflow: auto; border-top: 1px solid #ddd; }
+.trip-item-picker .mapped-title { position: sticky; top: 0; padding: 10px 0; background: #fff; }
+.trip-item-picker .mapped-title small { color: #666; font-size: 10px; }
+.trip-pick-row { display: flex !important; grid-template-columns: none !important; align-items: center; gap: 10px !important; padding: 10px 0; border-bottom: 1px solid #eee; color: #222 !important; font-size: 11px !important; font-weight: 400 !important; }
+.trip-pick-row input { width: 16px; height: 16px; margin: 0; accent-color: #222; }
+.trip-pick-row span { flex: 1; }
+.trip-pick-row small { color: #666; font-size: 10px; }
+.trip-planner-target { margin: 0; padding: 10px 0; border-bottom: 1px solid #ddd; font-size: 12px; }
+.shopping-page-actions { display: flex; align-items: center; gap: 8px; }
+.shopping-map-panel { padding: 14px; }
+.shopping-map-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.shopping-map-toolbar label { display: flex; align-items: center; gap: 8px; color: #555; font-size: 10px; }
+.shopping-map-toolbar select { padding: 7px 9px; border: 1px solid #ccc; border-radius: 0; background: #fff; font-size: 10px; }
+.shopping-map-toolbar small { color: #666; font-size: 9px; }
+.shopping-map-view { display: grid; grid-template-columns: minmax(0,1.45fr) minmax(220px,.8fr); gap: 12px; align-items: start; }
+.shopping-map-viewport { max-height: 650px; overflow: auto; border: 1px solid #d9d9d9; background: #f7f8f5; }
+.shopping-route-map { position: relative; width: 100%; min-width: 0; overflow: hidden; background-color: #f7f8f5; background-image: linear-gradient(#e5e8e2 1px,transparent 1px),linear-gradient(90deg,#e5e8e2 1px,transparent 1px); background-size: 24px 24px; }
+.shopping-map-rack { position: absolute; z-index: 1; display: grid; place-items: center; overflow: hidden; padding: 3px; border: 1px solid #9da79a; background: #fff; color: #444; font-size: clamp(7px,.8vw,10px); text-align: center; }
+.shopping-map-caption { position: absolute; z-index: 1; color: #555; font-size: 9px; white-space: nowrap; }
+.shopping-route-path { position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.shopping-route-path polyline { fill: none; stroke: #303d32; stroke-width: .65; stroke-dasharray: 1.6 1; vector-effect: non-scaling-stroke; }
+.shopping-map-marker,.shopping-map-endpoint { position: absolute; z-index: 4; display: grid; place-items: center; width: 25px; height: 25px; transform: translate(-50%,-50%); border: 2px solid #fff; border-radius: 50%; background: #222; color: #fff; box-shadow: 0 1px 4px #0005; font-size: 10px; font-weight: 700; }
+.shopping-map-marker.highlighted { z-index: 6; outline: 3px solid #e0a327; outline-offset: 3px; transform: translate(-50%,-50%) scale(1.25); }
+.shopping-map-endpoint { width: 22px; height: 22px; border-radius: 0; background: #fff; color: #222; font-size: 8px; pointer-events: none; }
+.shopping-map-endpoint.exit { background: #ddd; }
+.shopping-map-list { max-height: 650px; overflow: hidden; border: 1px solid #ddd; }
+.shopping-map-list-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 10px; border-bottom: 1px solid #ddd; background: #fff; }
+.shopping-map-list-head b { font-size: 11px; }
+.shopping-map-list-head small { color: #666; font-size: 9px; }
+.shopping-map-list-scroll { max-height: 600px; overflow-y: auto; }
+.shopping-map-list-row { display: grid; grid-template-columns: 24px minmax(0,1fr) 24px auto; align-items: center; gap: 7px; padding: 8px; border-bottom: 1px solid #eee; }
+.shopping-map-list-row.highlighted { background: #fff8e5; }
+.shopping-map-number { display: grid; place-items: center; width: 21px; height: 21px; border-radius: 50%; background: #222; color: #fff; font-size: 9px; }
+.shopping-map-item-copy { min-width: 0; }
+.shopping-map-item-copy b,.shopping-map-item-copy small { display: block; }
+.shopping-map-item-copy b { font-size: 10px; }
+.shopping-map-item-copy small { margin-top: 3px; color: #555; font-size: 9px; line-height: 1.4; overflow-wrap: anywhere; }
+.shopping-map-check { width: 20px; height: 20px; min-width: 20px; padding: 0; }
+.find-map-button { font-size: 9px; white-space: nowrap; }
+.find-map-button:disabled { color: #aaa; cursor: default; }
+.ingredient-picker { position: relative; min-width: 0; }
+.ingredient-picker>input { width: 100%; }
+.ingredient-picker-options { position: absolute; top: calc(100% + 2px); left: 0; right: 0; z-index: 8; max-height: 230px; overflow-y: auto; border: 1px solid #bbb; background: #fff; box-shadow: 0 4px 10px #0002; }
+.ingredient-picker-options>button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 8px; padding: 9px 10px; border: 0; border-bottom: 1px solid #eee; background: #fff; color: #222; text-align: left; font-size: 10px; }
+.ingredient-picker-options>button:hover { background: #f4f4f4; }
+.ingredient-picker-options>button small { color: #666; font-size: 8px; white-space: nowrap; }
+.ingredient-picker-options>button.ingredient-picker-create { display: grid; justify-content: stretch; border-top: 1px solid #bbb; border-bottom: 0; background: #f7f7f7; }
+.ingredient-picker-options>button.ingredient-picker-create small { margin-top: 3px; white-space: normal; }
+.ingredient-picker-options>p { margin: 0; padding: 9px 10px; color: #666; font-size: 10px; }
+.create-ingredient-row .ingredient-picker { width: 100%; }
+.trip-pick-row input { padding: 0; border: 0; }
+.amount-edit { border-radius: 0; }
+.amount-edit input,.amount-edit select,.search-box,.form-stack input,.form-stack select,.login-card input { border-radius: 0; }
+.toggle { border-radius: 0; }
+.toggle span { border-radius: 0; }
+.recipe-cover { height: 118px; }
+.recipe-cover { padding: 0; background: #f1f1f1; }
+.recipe-cover img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.recipe-details-photo { display: block; width: 100%; max-height: 260px; margin-bottom: 16px; object-fit: cover; }
+.recipe-photo-field small { color: #666; font-size: 10px; font-weight: 400; }
+.recipe-photo-preview img { display: block; width: 100%; max-height: 220px; object-fit: cover; }
+.recipe-photo-error { margin: 0; color: #9c3325; }
+.recipe-add-amount { display: grid; gap: 3px; min-width: 72px; color: #666; font-size: 8px; letter-spacing: .7px; }
+.recipe-add-amount input { width: 78px; padding: 6px; border: 1px solid #ccc; border-radius: 0; font-size: 10px; }
+.day-picker-panel { flex-wrap: wrap; align-items: flex-end; }
+.day-picker-panel>p { flex-basis: 100%; margin: 0; color: #666; font-size: 10px; }
+.day-picker-panel label { display: grid; gap: 4px; color: #666; font-size: 10px; }
+.day-picker-panel input[type="date"] { min-width: 135px; }
+.modal-backdrop { background: #0006; }
+.modal { border: 1px solid #222; border-radius: 0; box-shadow: none; }
+.modal-head button { border-radius: 0; }
+.login-screen { display: block; min-height: 100vh; padding: 28px 20px; background: #fff; }
+.login-card { width: min(100%, 430px); margin: 7vh auto; }
+.password-hint { display: block; margin-top: -7px; color: #777; font-size: 12px; }
+.login-art { display: none; }
+.login-brand { margin-bottom: 34px; }
+.login-card h1 { font-family: inherit; font-size: 34px; font-weight: 600; }
+.login-card h1 em { color: #444; font-style: normal; }
+.store-heading h2 { font-size: 18px; }
+.map-editor-toolbar { margin: 18px 0 10px; }
+.map-controls { flex-wrap: wrap; justify-content: flex-end; }
+.map-zoom b { min-width: 35px; text-align: center; }
+.map-rack { border-radius: 0; box-shadow: none; }
+.recipe-card-actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.map-endpoint,.ingredient-marker { border-radius: 0; box-shadow: none; }
+.map-caption { font-family: inherit; }
+.map-inventory { border-radius: 0; background: #fff; }
+.map-instruction { border-radius: 0; }
+.map-tools button.tool-active { color: white; background: #222; }
+.store-editor-layout.no-map-inventory { grid-template-columns: minmax(0, 1fr); }
+.map-tools .ingredient-visibility { margin-left: auto; }
+.empty-state { padding: 42px 18px; }
+.past-trips { max-width: none; }
+.route-pill { border-radius: 0; background: #f0f0f0; color: #222; }
+.add-day { color: #222; text-decoration: underline; }
+.planned-day { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid #ddd; }
+.planned-day b,.planned-day small { display: block; }
+.planned-day b { font-size: 12px; }
+.planned-day small { color: #666; font-size: 10px; }
+.planned-day button { border: 0; padding: 5px 0; color: #555; background: transparent; font-size: 10px; text-decoration: underline; }
+.day-picker { display: flex; align-items: center; gap: 8px; margin-top: 10px; }
+@media (max-width: 760px) {
+  .map-editor-toolbar { align-items: flex-start; flex-direction: column; }
+  .map-controls { justify-content: flex-start; }
+  .shopping-column-head { display: none; }
+  .shopping-row { grid-template-columns: minmax(0,1fr) minmax(85px,110px) 32px auto 20px; grid-template-areas: "item amount bought edit remove" "trip trip trip trip remove"; gap: 5px 8px; padding: 8px 0; }
+  .shopping-row .shop-item-name { grid-area: item; }
+  .shopping-row .amount-edit { grid-area: amount; }
+  .shopping-row .shopping-trip-name { grid-area: trip; min-height: 12px; }
+  .shopping-row .shopping-trip-name.has-trip::before { content: "TRIP · "; color: #666; font-size: 8px; letter-spacing: .6px; }
+  .shopping-row .shopping-bought { grid-area: bought; }
+  .shopping-row .shopping-edit-button { grid-area: edit; }
+  .shopping-row .remove-item { grid-area: remove; }
+  .shopping-row-editor { grid-template-columns: 1fr; align-items: stretch; }
+  .trip-line-main { align-items: flex-start; gap: 8px; }
+  .trip-note-editor { grid-template-columns: 1fr; padding-left: 0; }
+  .shopping-map-view { grid-template-columns: minmax(0,1fr); }
+  .shopping-map-viewport { max-height: 60vh; }
+  .shopping-map-list { max-height: 320px; }
+  .shopping-map-list-scroll { max-height: 270px; }
+  .shopping-map-toolbar { align-items: flex-start; flex-direction: column; }
+  .shopping-page-actions { flex-wrap: wrap; }
+  .shopping-map-view { grid-template-columns: minmax(0,1fr); }
+  .shopping-map-viewport { max-height: 60vh; }
+  .shopping-map-list { max-height: 320px; }
+  .shopping-map-list-scroll { max-height: 270px; }
+}
+.day-picker input { padding: 7px; border: 1px solid #bbb; border-radius: 0; background: white; }
+.recipe-detail-actions { display: flex; gap: 8px; margin-top: 16px; }
+.recipe-detail-actions .btn-primary { margin: 0; }
+.meal-plan-actions { display: flex; align-items: center; gap: 8px; }
+.meal-plan-view-toggle { display: flex; border: 1px solid #222; }
+.meal-plan-view-toggle button { padding: 7px 10px; border: 0; color: #333; background: #fff; font-size: 10px; }
+.meal-plan-view-toggle button.selected { color: #fff; background: #222; }
+.calendar-week-controls { display: flex; align-items: center; gap: 9px; margin: -7px 0 18px; color: #555; font-size: 11px; }
+.calendar-week-controls>button { width: 28px; height: 28px; border: 1px solid #ccc; color: #222; background: #fff; font-size: 15px; }
+.calendar-week-controls>button:disabled { color: #aaa; background: #f4f4f4; }
+.calendar-week-controls>b { min-width: 18px; text-align: center; }
+.calendar-week-controls>small { color: #777; font-size: 10px; }
+.meal-calendar-week { margin-bottom: 22px; }
+.meal-calendar-week>h2 { display: flex; align-items: baseline; gap: 10px; margin: 0 0 8px; font-size: 16px; }
+.meal-calendar-week>h2 small { color: #777; font-size: 10px; font-weight: 400; }
+.meal-calendar-grid { display: grid; grid-template-columns: repeat(7,minmax(120px,1fr)); overflow-x: auto; border-top: 1px solid #ddd; border-left: 1px solid #ddd; }
+.meal-calendar-day { min-height: 155px; padding: 8px; border-right: 1px solid #ddd; border-bottom: 1px solid #ddd; }
+.meal-calendar-day-head { display: flex; justify-content: space-between; gap: 5px; padding-bottom: 7px; border-bottom: 1px solid #eee; color: #555; font-size: 10px; }
+.meal-calendar-day-head span { color: #777; }
+.meal-calendar-entry { display: grid; gap: 4px; margin-top: 8px; padding: 7px; border-left: 5px solid var(--meal-color,#222); background: color-mix(in srgb,var(--meal-color,#222) 10%,white); cursor: pointer; }
+.meal-calendar-entry:hover,.meal-calendar-entry:focus-visible { outline: 2px solid color-mix(in srgb,var(--meal-color,#222) 45%,white); outline-offset: 1px; }
+.meal-calendar-name,.meal-calendar-edit { width: fit-content; padding: 0; border: 0; color: #222; background: transparent; text-align: left; font-size: 10px; font-weight: 600; }
+.meal-calendar-name:hover,.meal-calendar-edit:hover { text-decoration: underline; }
+.meal-calendar-entry small { color: #666; font-size: 9px; }
+.meal-calendar-edit { color: #666; font-size: 9px; font-weight: 400; }
+.meal-calendar-empty { margin: 10px 0 0; color: #ccc; font-size: 12px; }
+.meal-plan-list { display: grid; gap: 12px; }
+.meal-plan-card { padding: 16px; }
+.meal-plan-copy { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; }
+.meal-plan-copy h2,.meal-plan-empty h2 { margin: 0 0 5px; font-size: 18px; }
+.meal-plan-recipe-link { padding: 0; border: 0; color: #222; background: transparent; font: inherit; font-size: 18px; font-weight: 600; text-align: left; }
+.meal-plan-recipe-link span { color: #777; font-size: 12px; }
+.meal-plan-recipe-link:hover { text-decoration: underline; }
+.meal-plan-copy p,.meal-plan-empty p { margin: 0; color: #666; font-size: 12px; }
+.meal-plan-servings { flex: 0 0 auto; color: #555; font-size: 10px; }
+.meal-plan-dates { margin-top: 16px; padding-top: 12px; border-top: 1px solid #eee; }
+.meal-plan-dates>div { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 7px; }
+.meal-date-chip { padding: 5px 8px; border: 1px solid #ddd; color: #444; font-size: 10px; }
+.meal-plan-edit-row { display: flex; justify-content: flex-end; margin-top: 12px; }
+.meal-plan-empty { padding: 28px; text-align: center; }
+.meal-plan-empty .btn-primary { margin-top: 14px; }
+.meal-plan-range { display: grid; gap: 8px; }
+.meal-plan-range>div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.meal-plan-range label { display: grid; gap: 4px; color: #555; font-size: 10px; }
+.meal-plan-range input { width: 100%; }
+.meal-plan-range>small { color: #777; font-size: 10px; }
+.calendar-color-field { grid-template-columns: 1fr auto; align-items: center; }
+.calendar-color-field input[type="color"] { width: 48px; height: 30px; padding: 2px; border: 1px solid #bbb; background: #fff; }
+
+@media (max-width: 900px) {
+  .meal-plan-copy { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .meal-plan-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .folder-head { flex-wrap: wrap; }
+  .folder-auto-clean { margin-left: 0; }
+  .sidebar { flex-wrap: wrap; gap: 6px 12px; padding: 8px 14px; }
+  .sidebar nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; }
+  .sidebar-bottom { margin-left: auto; }
+  .household-switch { margin-left: auto; }
+  .main-area { margin: 0; }
+  .topbar { padding: 0 16px; }
+  .page-wrap { padding: 20px 16px 40px; }
+}
+@media (max-width: 600px) {
+  .nav-item { padding: 7px 8px; }
+  .page-title { align-items: flex-start; }
+  .page-title h1 { font-size: 26px; }
+  .home-grid { grid-template-columns: 1fr; }
+  .trip-strip,.recipe-teaser { grid-column: 1; }
+  .shopping-layout { grid-template-columns: 1fr; }
+  .shopping-list-filters { display: grid; grid-template-columns: 1fr 1fr; }
+  .shopping-list-filters select { min-width: 0; width: 100%; }
+  .trip-builder { position: static; order: -1; }
+  .store-editor-layout { grid-template-columns: 1fr; }
+  .map-inventory { display: block; }
+  .date-label { display: none; }
+}

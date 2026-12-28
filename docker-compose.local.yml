@@ -1,0 +1,5 @@
+services:
+  terrarium:
+    build:
+      context: .
+      dockerfile: Dockerfile.local

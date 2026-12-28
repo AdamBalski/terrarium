@@ -1,0 +1,25 @@
+services:
+  terrarium:
+    image: ${TERRARIUM_REPOSITORY:-terrarium}:${TERRARIUM_VERSION:-local}
+    build: .
+    restart: unless-stopped
+    ports:
+      - "${BIND_ADDRESS:-127.0.0.1}:${PORT:-8080}:${PORT:-8080}"
+    environment:
+      HOST: ${HOST:-0.0.0.0}
+      PORT: ${PORT:-8080}
+      DATABASE_PATH: ${DATABASE_PATH:-/data/household.sqlite3}
+      ALLOW_SIGNUP: ${ALLOW_SIGNUP:-}
+      ALLOW_LOGIN: ${ALLOW_LOGIN:-}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+    volumes:
+      - terrarium-data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "from urllib.request import urlopen; urlopen('http://127.0.0.1:${PORT:-8080}/api/health', timeout=3)"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+volumes:
+  terrarium-data:
