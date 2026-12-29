@@ -1,9 +1,20 @@
 import json
+import hashlib
 import re
 import sqlite3
 from typing import Any
 
 HOUSEHOLD_ID = "household-main"
+ENTITY_COLLECTIONS = {
+    "ingredients": "ingredients",
+    "recipes": "recipes",
+    "folders": "folders",
+    "shoppingItems": "shoppingItems",
+    "trips": "trips",
+    "stores": "stores",
+    "events": "events",
+    "plans": "plans",
+}
 
 
 def encode(value: Any) -> str:
@@ -15,6 +26,72 @@ def decode(value: str | None, fallback: Any) -> Any:
         return json.loads(value) if value is not None else fallback
     except (TypeError, ValueError):
         return fallback
+
+
+def entity_key(entity_type: str, value: dict | None = None, key: str | None = None) -> str:
+    if entity_type == "household":
+        return "main"
+    if key is not None:
+        return str(key)
+    if entity_type == "plans":
+        return f"{value.get('recipeId', '')}:{value.get('day', '')}"
+    return str(value.get("id", ""))
+
+
+def entity_etag(value: Any) -> str:
+    encoded = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")
+    return '"' + hashlib.sha256(encoded).hexdigest() + '"'
+
+
+def state_etags(state: dict) -> dict[str, dict[str, str]]:
+    result: dict[str, dict[str, str]] = {"household": {"main": entity_etag(state["household"])}}
+    for entity_type, collection in ENTITY_COLLECTIONS.items():
+        result[entity_type] = {entity_key(entity_type, entry): entity_etag(entry) for entry in state.get(collection, [])}
+    return result
+
+
+def apply_entity_changes(connection: sqlite3.Connection, changes: list[dict]) -> tuple[dict, list[dict]]:
+    state = read_state(connection)
+    etags = state_etags(state)
+    prepared = []
+    allowed = {"household", *ENTITY_COLLECTIONS}
+    for change in changes:
+        entity_type = change.get("type")
+        value = change.get("value")
+        if entity_type not in allowed:
+            raise ValueError(f"Unsupported entity type: {entity_type}")
+        if entity_type == "household":
+            key = "main"
+        else:
+            if not isinstance(value, dict) and not change.get("deleted"):
+                raise ValueError("An entity value must be an object")
+            key = entity_key(entity_type, value or {}, change.get("id"))
+            if not key or key == "None":
+                raise ValueError("An entity id is required")
+        actual = etags.get(entity_type, {}).get(key)
+        expected = change.get("etag")
+        if actual != expected:
+            raise RuntimeError(f"Entity changed since it was loaded: {entity_type}/{key}")
+        prepared.append((entity_type, key, value, bool(change.get("deleted"))))
+
+    for entity_type, key, value, deleted in prepared:
+        if entity_type == "household":
+            if deleted:
+                raise ValueError("The household cannot be deleted")
+            state["household"] = value
+            continue
+        collection = ENTITY_COLLECTIONS[entity_type]
+        entries = state[collection]
+        position = next((index for index, entry in enumerate(entries) if entity_key(entity_type, entry) == key), None)
+        if deleted:
+            if position is not None:
+                entries.pop(position)
+        elif position is None:
+            entries.append(value)
+        else:
+            entries[position] = value
+    write_state(connection, state)
+    return read_state(connection), [{"type": entity_type, "id": key, "deleted": deleted} for entity_type, key, _, deleted in prepared]
 
 
 def read_state(connection: sqlite3.Connection) -> dict:

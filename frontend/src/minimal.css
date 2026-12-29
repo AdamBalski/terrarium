@@ -83,6 +83,9 @@ h1,h2,h3,h4 { font-family: inherit !important; font-weight: 600 !important; lett
 .recipe-cover i,.cover-1 i,.cover-2 i { color: #aaa; }
 .recipe-card-body h2 { font-family: inherit; font-size: 16px; font-weight: 600; }
 .folder-panel,.ingredients-panel,.history-panel,.store-panel,.trip-detail { padding: 16px; }
+.ingredient-list-controls { display: flex; align-items: center; gap: 7px; margin: 15px 0 5px; color: #92988e; font-size: 10px; }
+.ingredient-list-controls button { border: 1px solid #e8e9e3; border-radius: 16px; background: #fff; padding: 5px 10px; color: #72796f; font-size: 10px; }
+.ingredient-list-controls button.selected { border-color: #bfcebb; background: #eef2ec; color: #456a52; }
 .folder-panel { padding-top: 0; padding-bottom: 0; }
 .ingredient-actions { display: flex; align-items: center; gap: 12px; margin-left: auto; }
 .ingredient-actions .history-link { margin-left: 0; }

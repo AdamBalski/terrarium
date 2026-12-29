@@ -2,6 +2,19 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 
 const apiUrl = path => new URL(`api/${path.replace(/^\/+/, "")}`, document.baseURI).toString();
 const emptyState = { household: { name: "Our home", members: [] }, ingredients: [], recipes: [], folders: [], shoppingItems: [], trips: [], stores: [], events: [], plans: [] };
+const entityCollections = { ingredients: "ingredients", recipes: "recipes", folders: "folders", shoppingItems: "shoppingItems", trips: "trips", stores: "stores", events: "events", plans: "plans" };
+const entityKey = (type, item) => type === "plans" ? `${item.recipeId || ""}:${item.day || ""}` : String(item.id);
+function changedEntities(previous, next) {
+  const changes = [];
+  if (JSON.stringify(previous.household) !== JSON.stringify(next.household)) changes.push({ type: "household", id: "main", value: next.household });
+  for (const [type, collection] of Object.entries(entityCollections)) {
+    const before = new Map((previous[collection] || []).map(item => [entityKey(type, item), item]));
+    const after = new Map((next[collection] || []).map(item => [entityKey(type, item), item]));
+    for (const [id, value] of after) if (JSON.stringify(before.get(id)) !== JSON.stringify(value)) changes.push({ type, id, value });
+    for (const id of before.keys()) if (!after.has(id)) changes.push({ type, id, deleted: true });
+  }
+  return changes;
+}
 const menu = [["shopping", "Shopping list", "☷"], ["meal-plan", "Meal plan", "▦"], ["recipes", "Recipes", "▤"], ["ingredients", "Ingredients", "◇"], ["trips", "Shopping trips", "↗"], ["stores", "Stores", "⌖"], ["history", "History", "◷"]];
 const uid = () => crypto.randomUUID();
 const unitOptions = ["g", "ml", "tbsp", "tsp", "unit", ""];
@@ -64,6 +77,7 @@ export default function App() {
   const [editingPlannedRecipe, setEditingPlannedRecipe] = useState(null);
   const [editingIngredient, setEditingIngredient] = useState(null);
   const [ingredientSeedName, setIngredientSeedName] = useState("");
+  const [ingredientReturnModal, setIngredientReturnModal] = useState("");
   const [search, setSearch] = useState("");
   const [draftIngredientId, setDraftIngredientId] = useState("");
   const [draftAmount, setDraftAmount] = useState("");
@@ -79,21 +93,78 @@ export default function App() {
   const [tripSelection, setTripSelection] = useState([]);
   const [tripTargetId, setTripTargetId] = useState("");
   const [historyIngredient, setHistoryIngredient] = useState(null);
+  const entityEtagsRef = useRef({});
+  const saveQueueRef = useRef(Promise.resolve());
+  const pendingWritesRef = useRef(0);
+  const dataRef = useRef(data);
+  dataRef.current = data;
 
-  useEffect(() => { (async () => { try { const account = await fetch(apiUrl("auth/me")); if (account.ok) { setUser(await account.json()); const [stateResponse,prefsResponse]=await Promise.all([fetch(apiUrl("state")),fetch(apiUrl("preferences"))]); if (stateResponse.ok) setData(await stateResponse.json()); if (prefsResponse.ok) setPreferences(await prefsResponse.json()); } } catch {} finally { setLoading(false); } })(); }, []);
+  function installServerState(state) {
+    entityEtagsRef.current = state.entityEtags || {};
+    delete state.entityEtags;
+    dataRef.current = state;
+    setData(state);
+  }
+
+  useEffect(() => { (async () => { try { const account = await fetch(apiUrl("auth/me")); if (account.ok) { setUser(await account.json()); const [stateResponse,prefsResponse]=await Promise.all([fetch(apiUrl("state")),fetch(apiUrl("preferences"))]); if (stateResponse.ok) installServerState(await stateResponse.json()); if (prefsResponse.ok) setPreferences(await prefsResponse.json()); } } catch {} finally { setLoading(false); } })(); }, []);
   useEffect(() => { if (!toast) return; const id = setTimeout(() => setToast(""), 2600); return () => clearTimeout(id); }, [toast]);
+  useEffect(() => {
+    if (!user) return;
+    const url = new URL(apiUrl("changes"));
+    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+    let socket;
+    let reconnectTimer;
+    let stopped = false;
+    const refresh = async () => {
+      if (pendingWritesRef.current) return;
+      const response = await fetch(apiUrl("state"));
+      if (response.ok) installServerState(await response.json());
+    };
+    const connect = () => {
+      if (stopped) return;
+      socket = new WebSocket(url);
+      socket.onopen = () => { saveQueueRef.current = saveQueueRef.current.then(refresh).catch(() => {}); };
+      socket.onmessage = message => {
+        let payload;
+        try { payload = JSON.parse(message.data); } catch { return; }
+        if (payload.type !== "entity-change") return;
+        saveQueueRef.current = saveQueueRef.current.then(refresh).catch(() => {});
+      };
+      socket.onclose = () => { if (!stopped) reconnectTimer = setTimeout(connect, 1500); };
+    };
+    connect();
+    return () => { stopped = true; clearTimeout(reconnectTimer); socket?.close(); };
+  }, [user]);
   async function save(next, message) {
+    const previous = dataRef.current;
+    const changes = changedEntities(previous, next);
+    dataRef.current = next;
     setData(next);
-    try { await fetch(apiUrl("state"), { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(next) }); }
-    catch { setToast("Could not save changes"); return; }
-    if (message) setToast(message);
+    if (!changes.length) { if (message) setToast(message); return; }
+    pendingWritesRef.current += 1;
+    const operation = saveQueueRef.current.then(async () => {
+      const prepared = changes.map(change => ({ ...change, etag: entityEtagsRef.current?.[change.type]?.[change.id] ?? null }));
+      const response = await fetch(apiUrl("entity-batch"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ changes: prepared }) });
+      if (response.status === 412) {
+        const fresh = await fetch(apiUrl("state"));
+        if (fresh.ok) installServerState(await fresh.json());
+        setToast("Someone changed this item. I refreshed the latest data; please retry your edit.");
+        return;
+      }
+      if (!response.ok) throw new Error("save failed");
+      const result = await response.json();
+      entityEtagsRef.current = result.entityEtags || entityEtagsRef.current;
+      if (message) setToast(message);
+    }).catch(() => setToast("Could not save changes")).finally(() => { pendingWritesRef.current = Math.max(0, pendingWritesRef.current - 1); });
+    saveQueueRef.current = operation;
+    await operation;
   }
   function event(next, name, detail, ingredientId = null) { next.events = [{ id: uid(), name, detail, ingredientId, at: new Date().toISOString() }, ...(next.events || [])]; return next; }
   async function savePreferences(nextPreferences) { setPreferences(nextPreferences); const response=await fetch(apiUrl("preferences"),{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify(nextPreferences)}); if(!response.ok)setToast("Could not save your preferences"); }
   async function signIn(name, password) {
     const response = await fetch(apiUrl("auth/login"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: name.toLowerCase(), password }) });
     if (!response.ok) { const result=await response.json().catch(()=>({})); if(result.detail?.code==="login_not_allowed")return "login_not_allowed"; setToast("Check your username and password"); return false; }
-    const account = await response.json(); setUser(account); setPage("shopping"); const [saved,prefs]=await Promise.all([fetch(apiUrl("state")),fetch(apiUrl("preferences"))]); if (saved.ok) setData(await saved.json()); if(prefs.ok)setPreferences(await prefs.json()); setToast(`Welcome home, ${account.displayName}`); return true;
+    const account = await response.json(); setUser(account); setPage("shopping"); const [saved,prefs]=await Promise.all([fetch(apiUrl("state")),fetch(apiUrl("preferences"))]); if (saved.ok) installServerState(await saved.json()); if(prefs.ok)setPreferences(await prefs.json()); setToast(`Welcome home, ${account.displayName}`); return true;
   }
   async function signUp(name, password, displayName) {
     const response = await fetch(apiUrl("auth/signup"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: name, password, display_name: displayName }) });
@@ -249,7 +320,7 @@ export default function App() {
     next.shoppingItems = next.shoppingItems.map(i => i.ingredientId === ingredient.id ? { ...i, staple: updated } : i);
     event(next, updated ? "Marked as staple" : "Removed staple status", ingredient.name, ingredient.id); save(next, `${ingredient.name} ${updated ? "is now" : "is no longer"} a staple`);
   }
-  function openIngredientForm(ingredient = null, initialName = "") { setEditingIngredient(ingredient); setIngredientSeedName(initialName); setModal("ingredient"); }
+  function openIngredientForm(ingredient = null, initialName = "", returnModal = "") { setEditingIngredient(ingredient); setIngredientSeedName(initialName); setIngredientReturnModal(returnModal); setModal("ingredient"); }
   function saveIngredient(draft) {
     const name = draft.name.trim().replace(/\s+/g, " ");
     if (!name) return false;
@@ -258,6 +329,7 @@ export default function App() {
     const duplicate = data.ingredients.find(item => item.id !== editingIngredient?.id && item.name.toLowerCase() === name.toLowerCase());
     if (duplicate) { setToast(`“${duplicate.name}” is already in your ingredients`); return false; }
     const next = structuredClone(data);
+    let createdIngredient = null;
     if (editingIngredient) {
       const ingredient = next.ingredients.find(item => item.id === editingIngredient.id);
       const previousName = ingredient.name;
@@ -270,10 +342,14 @@ export default function App() {
     } else {
       const ingredient = { id: uid(), name, defaultUnit: draft.defaultUnit, parentId: draft.parentId || null, staple: false, storeLocations: {} };
       next.ingredients.push(ingredient);
+      createdIngredient = ingredient;
       event(next, "Ingredient added", name, ingredient.id);
       save(next, `${name} added to ingredients`);
     }
-    setSearch(name); setModal(""); setEditingIngredient(null); setIngredientSeedName("");
+    if (!editingIngredient) setSearch(name);
+    if (ingredientReturnModal === "add-item" && createdIngredient) { setDraftIngredientId(createdIngredient.id); setDraftUnit(createdIngredient.defaultUnit || ""); setDraftAmount(""); setModal("add-item"); }
+    else setModal("");
+    setEditingIngredient(null); setIngredientSeedName(""); setIngredientReturnModal("");
     return true;
   }
   function addRack(storeId) { const name = window.prompt("Rack name"); if (!name?.trim()) return; const next = structuredClone(data); const store = next.stores.find(s => s.id === storeId); store.aisleRects ||= store.aisles.map((rack,index)=>({name:rack,x:8+(index%3)*30,y:12+Math.floor(index/3)*32,w:23,h:16})); const rack = name.trim(); store.aisles.push(rack); store.aisleRects.push({ name: rack, x: 32, y: 39 + (store.aisleRects.length % 3) * 19, w: 29, h: 13 }); event(next, "Store rack added", `${store.name} · ${rack}`); save(next, "Rack added"); }
@@ -331,8 +407,8 @@ export default function App() {
     {modal === "new-recipe" && <Modal title="Add a recipe" close={() => setModal("")}><RecipeCreateModal ingredients={data.ingredients} onCreateIngredient={addIngredientDefinition} onSave={addRecipe} /></Modal>}
     {modal === "edit-recipe" && activeRecipe && <Modal title="Edit recipe" close={() => setModal("recipe-details")}><RecipeCreateModal key={activeRecipe.id} initial={activeRecipe} ingredients={data.ingredients} onCreateIngredient={addIngredientDefinition} onSave={recipe => updateRecipe(activeRecipe.id, recipe)} /></Modal>}
     {modal === "new-store" && <Modal title="Create a store map" close={() => setModal("")}><StoreCreateModal onSave={addStore} /></Modal>}
-    {modal === "ingredient" && <Modal title={editingIngredient ? "Edit ingredient" : "Add an ingredient"} close={() => { setModal(""); setEditingIngredient(null); setIngredientSeedName(""); }}><IngredientForm key={editingIngredient?.id || ingredientSeedName} ingredient={editingIngredient} initialName={ingredientSeedName} ingredients={data.ingredients} onSave={saveIngredient} /></Modal>}
-    {modal === "add-item" && <Modal title="Add to shopping list" close={() => setModal("")}><div className="form-stack"><label>Ingredient<IngredientPicker autoFocus ingredients={data.ingredients} selectedId={draftIngredientId} onSelect={ingredient=>{setDraftIngredientId(ingredient?.id||"");setDraftUnit(ingredient?.defaultUnit||"");if(!ingredient?.defaultUnit)setDraftAmount("");}} onCreate={name=>{const ingredient=addIngredientDefinition(name);if(ingredient){setDraftIngredientId(ingredient.id);setDraftUnit(ingredient.defaultUnit||"");setDraftAmount("");}return ingredient;}} placeholder="Search ingredients" /></label><div className="amount-form"><label>Unit<select value={draftUnit} onChange={e => {setDraftUnit(e.target.value);if(!e.target.value)setDraftAmount("");}}>{unitOptions.map(unit => <option key={unit} value={unit}>{unit || "—"}</option>)}</select></label>{draftUnit&&<label>Amount<input type="number" min="0" value={draftAmount} onChange={e => setDraftAmount(e.target.value)} placeholder="Optional" /></label>}</div><label>Note or brand<input value={draftNotes} onChange={e=>setDraftNotes(e.target.value)} placeholder="Optional" /></label><label>Folder<FolderPicker folders={data.folders} selectedId={draftFolderId} onSelect={folder=>setDraftFolderId(folder?.id||"")} onCreate={name=>{const folder=createFolder(name);if(folder)setDraftFolderId(folder.id);return folder;}} /></label><button className="btn-primary" onClick={addManualItem} disabled={!draftIngredientId||!draftFolderId}>Add item</button></div></Modal>}
+    {modal === "ingredient" && <Modal title={editingIngredient ? "Edit ingredient" : "Add an ingredient"} close={() => { setModal(ingredientReturnModal || ""); setEditingIngredient(null); setIngredientSeedName(""); setIngredientReturnModal(""); }}><IngredientForm key={editingIngredient?.id || ingredientSeedName} ingredient={editingIngredient} initialName={ingredientSeedName} ingredients={data.ingredients} onSave={saveIngredient} /></Modal>}
+    {modal === "add-item" && <Modal title="Add to shopping list" close={() => setModal("")}><div className="form-stack"><label>Ingredient<IngredientPicker autoFocus ingredients={data.ingredients} selectedId={draftIngredientId} onSelect={ingredient=>{setDraftIngredientId(ingredient?.id||"");setDraftUnit(ingredient?.defaultUnit||"");if(!ingredient?.defaultUnit)setDraftAmount("");}} onCreate={name=>{openIngredientForm(null,name,"add-item");return null;}} placeholder="Search ingredients" /></label><div className="amount-form"><label>Unit<select value={draftUnit} onChange={e => {setDraftUnit(e.target.value);if(!e.target.value)setDraftAmount("");}}>{unitOptions.map(unit => <option key={unit} value={unit}>{unit || "—"}</option>)}</select></label>{draftUnit&&<label>Amount<input type="number" min="0" value={draftAmount} onChange={e => setDraftAmount(e.target.value)} placeholder="Optional" /></label>}</div><label>Note or brand<input value={draftNotes} onChange={e=>setDraftNotes(e.target.value)} placeholder="Optional" /></label><label>Folder<FolderPicker folders={data.folders} selectedId={draftFolderId} onSelect={folder=>setDraftFolderId(folder?.id||"")} onCreate={name=>{const folder=createFolder(name);if(folder)setDraftFolderId(folder.id);return folder;}} /></label><button className="btn-primary" onClick={addManualItem} disabled={!draftIngredientId||!draftFolderId}>Add item</button></div></Modal>}
     {modal === "trip" && <Modal title={tripTargetId ? "Add items to trip" : "Plan a shopping trip"} close={() => { setModal(""); setTripTargetId(""); setTripSelection([]); }}><div className="form-stack"><p className="hint">Choose items that aren’t in another active trip. Adding or removing an item from a trip does not change its picked-up status.</p>{tripTargetId ? <p className="trip-planner-target">Adding items to <b>{data.trips.find(trip => trip.id === tripTargetId)?.name}</b></p> : <><label>Trip name<input value={tripName} onChange={e => setTripName(e.target.value)} /></label><label>Store<select value={tripStore || data.stores[0]?.id || ""} onChange={e => setTripStore(e.target.value)}>{data.stores.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}</select></label></>}<div className="trip-item-picker"><div className="mapped-title"><h3>Available items</h3><small>{unassignedTripItems.length} unassigned</small></div>{unassignedTripItems.length ? unassignedTripItems.map(item=><label className="trip-pick-row" key={item.id}><input type="checkbox" checked={tripSelection.includes(item.id)} onChange={e=>setTripSelection(current=>e.target.checked?[...current,item.id]:current.filter(id=>id!==item.id))}/><span>{item.name}</span><small>{formatAmount(item.amount,item.unit)}</small></label>) : <p className="hint">Every list item is already in an active trip.</p>}</div><button className="btn-primary" disabled={!tripSelection.length} onClick={createTrip}>{tripTargetId ? "Add selected items" : "Create trip with selected items"} <span>→</span></button></div></Modal>}
     {historyIngredient && <Modal title={`${historyIngredient.name} history`} close={() => setHistoryIngredient(null)}><div className="ingredient-history">{data.events.filter(e => e.ingredientId === historyIngredient.id || (!e.ingredientId && e.detail?.includes(historyIngredient.name))).map(e => <div key={e.id}><b>{e.name}</b><p>{e.detail}</p><small>{new Date(e.at).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" })}</small></div>)}{!data.events.some(e => e.ingredientId === historyIngredient.id || (!e.ingredientId && e.detail?.includes(historyIngredient.name))) && <p className="hint">No history for this ingredient yet.</p>}</div></Modal>}
   </div>;
@@ -438,12 +514,15 @@ function ShoppingItemNote({item,onSave}) {
 function Recipes({ data, onOpen, onEdit, onCreate }) { return <><PageTitle eyebrow="COOK SOMETHING LOVELY" title="Recipe book" detail="Good things to make, ready to become a meal plan." action={<button className="btn-primary" onClick={onCreate}>＋ Add recipe</button>} />{data.recipes.length ? <div className="recipe-grid">{data.recipes.map(r => <article className="recipe-card" key={r.id}><div className={`recipe-cover ${r.photo ? "has-photo" : ""}`}>{r.photo && <img src={r.photo} alt={r.name} />}</div><div className="recipe-card-body"><p className="eyebrow">{r.servings} SERVINGS</p><h2>{r.name}</h2><p>{r.description}</p>{r.sourceUrl&&<a href={r.sourceUrl} target="_blank" rel="noreferrer">Oryginalny przepis ↗</a>}<div className="recipe-card-actions"><button className="text-button" onClick={() => onOpen(r)}>View recipe <span>→</span></button><button className="text-button" onClick={() => onEdit(r)}>Edit recipe</button></div></div></article>)}</div> : <Empty text="Your recipe book is empty. Add a recipe to get started." />}</>; }
 
 function Ingredients({ items, allItems, stores, search, setSearch, onStaple, onHistory, onAdd, onAddSearch, onEdit }) {
+  const [sortMode, setSortMode] = useState("recent");
+  const insertionOrder = new Map(allItems.map((item, index) => [item.id, index]));
+  const compare = (a, b) => sortMode === "recent" ? insertionOrder.get(b.id) - insertionOrder.get(a.id) : a.name.localeCompare(b.name);
   const visible = new Set(items.map(item=>item.id));
   if (search.trim()) for (const item of items) { let parent=allItems.find(entry=>entry.id===item.parentId); while(parent){visible.add(parent.id);parent=allItems.find(entry=>entry.id===parent.parentId);} }
-  const childrenOf = parentId => allItems.filter(item=>item.parentId===parentId&&visible.has(item.id)).sort((a,b)=>a.name.localeCompare(b.name));
-  const roots=allItems.filter(item=>!item.parentId&&visible.has(item.id)).sort((a,b)=>a.name.localeCompare(b.name));
+  const childrenOf = parentId => allItems.filter(item=>item.parentId===parentId&&visible.has(item.id)).sort(compare);
+  const roots=allItems.filter(item=>!item.parentId&&visible.has(item.id)).sort(compare);
   const renderItem=(i,depth=0)=><React.Fragment key={i.id}><div className="ingredient-row" style={{paddingLeft:`${depth*22}px`}}><div className="ingredient-label"><span className="ingredient-symbol">◇</span><div><b>{i.name}</b><small>{i.defaultUnit ? `Usually measured in ${i.defaultUnit}` : "No default amount"}{i.parentId?` · under ${allItems.find(parent=>parent.id===i.parentId)?.name||"ingredient"}`:""}</small></div><div className="ingredient-actions"><button className="text-button" onClick={() => onEdit(i)}>Edit</button><button className="text-button" onClick={() => onHistory(i)}>History</button></div></div><div className="store-tags">{stores.filter(store => i.storeLocations?.[store.id]).map(store => <span key={store.id}>{store.name}{Number.isFinite(i.storeLocations[store.id].x) ? " · mapped" : ""}</span>)}{!stores.some(store => i.storeLocations?.[store.id]) && <small>Not mapped yet</small>}</div><button className={`toggle ${i.staple ? "enabled" : ""}`} onClick={() => onStaple(i)} aria-label={`Toggle ${i.name} staple`}><span/></button></div>{childrenOf(i.id).map(child=>renderItem(child,depth+1))}</React.Fragment>;
-  return <><PageTitle eyebrow="WHAT YOU COOK WITH" title="Ingredients" detail="Your shared ingredient tree, including specific varieties." action={<button className="btn-primary" onClick={onAdd}>＋ Add ingredient</button>} /><section className="panel ingredients-panel"><div className="ingredient-toolbar"><div><h2>Ingredient collection</h2><p>Choose staples and set each item’s place in a store.</p></div><input type="search" className="search-box" aria-label="Search ingredients" placeholder="⌕  Find an ingredient" value={search} onChange={e => setSearch(e.target.value)} /></div>{!items.length ? <div className="ingredient-empty">{search.trim() ? <><p>No ingredients found for <b>“{search.trim()}”</b>.</p><button className="btn-outline" onClick={onAddSearch}>＋ Add “{search.trim()}”</button></> : <><p>Your ingredient collection is empty.</p><button className="btn-outline" onClick={onAdd}>＋ Add your first ingredient</button></>}</div> : <><div className="table-head"><span>INGREDIENT</span><span>AVAILABLE AT</span><span>STAPLE</span></div>{roots.map(root=>renderItem(root))}</>}</section></>;
+  return <><PageTitle eyebrow="WHAT YOU COOK WITH" title="Ingredients" detail="Your shared ingredient tree, including specific varieties." action={<button className="btn-primary" onClick={onAdd}>＋ Add ingredient</button>} /><section className="panel ingredients-panel"><div className="ingredient-toolbar"><div><h2>Ingredient collection</h2><p>Choose staples and set each item’s place in a store.</p></div><input type="search" className="search-box" aria-label="Search ingredients" placeholder="⌕  Find an ingredient" value={search} onChange={e => setSearch(e.target.value)} /></div>{!items.length ? <div className="ingredient-empty">{search.trim() ? <><p>No ingredients found for <b>“{search.trim()}”</b>.</p><button className="btn-outline" onClick={onAddSearch}>＋ Add “{search.trim()}”</button></> : <><p>Your ingredient collection is empty.</p><button className="btn-outline" onClick={onAdd}>＋ Add your first ingredient</button></>}</div> : <><div className="ingredient-list-controls"><span>Sort by</span><button className={sortMode==="recent"?"selected":""} onClick={()=>setSortMode("recent")}>Recently added</button><button className={sortMode==="name"?"selected":""} onClick={()=>setSortMode("name")}>Name</button></div><div className="table-head"><span>INGREDIENT</span><span>AVAILABLE AT</span><span>STAPLE</span></div>{roots.map(root=>renderItem(root))}</>}</section></>;
 }
 
 function IngredientForm({ ingredient, initialName, ingredients, onSave }) {
